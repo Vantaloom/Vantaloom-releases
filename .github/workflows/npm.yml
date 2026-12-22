@@ -1,0 +1,78 @@
+name: npm
+
+# 桌面版 Release 公开后，把附件里的六个首装包重新打包成 npm 包并发布。
+# npm 认的是这个仓库里名为 npm.yml 的工作流（可信发布），仓库不保存令牌。改文件名要同时改 npm 后台的授权。
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release 标签，例如 v1.0.12
+        required: true
+      publish:
+        description: 真正发布（不勾只核对）
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: npm-${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  npm:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      PUBLISH: ${{ github.event_name == 'release' || inputs.publish }}
+      GH_TOKEN: ${{ github.token }}
+      # 包内容在别处构建，这里只换包装，不生成来源证明。
+      NPM_CONFIG_PROVENANCE: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: 下载首装包并核对摘要
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::标签格式不对：$TAG"; exit 1; }
+          gh release download "$TAG" --dir seeds --pattern 'vantaloom-seed-*' --pattern 'seed-*.tgz.sha256'
+          cd seeds
+          [ "$(ls vantaloom-seed-*.sha256 | wc -l)" = 6 ] && [ "$(ls seed-*.tgz.sha256 | wc -l)" = 6 ]
+          sha256sum --check --strict vantaloom-seed-*.sha256
+
+      - name: 重新打包，结果须与 Release 登记的摘要一致
+        run: |
+          mkdir kernel packages
+          tar -xzf seeds/vantaloom-seed-linux-amd64.tar.gz -C kernel vantaloom
+          export GOTOOLCHAIN="$(go version kernel/vantaloom | awk '{print $2}')" # 压缩结果随 Go 版本变，用构建时的那版
+          go version
+          go build -o npm-seed npm-seed.go
+          for seed in seeds/vantaloom-seed-*.zip seeds/vantaloom-seed-*.tar.gz; do ./npm-seed "$seed" "${TAG#v}" packages; done
+          cd packages && sha256sum --check --strict ../seeds/seed-*.tgz.sha256
+
+      - name: 发布到 npm
+        run: |
+          version=${TAG#v}
+          for file in packages/*.tgz; do
+            name="@vantaloom/$(basename "$file" "-$version.tgz")"
+            integrity="sha512-$(openssl dgst -sha512 -binary "$file" | base64 -w0)"
+            status=$(curl -sS -o meta.json -w '%{http_code}' "https://registry.npmjs.org/${name/\//%2f}/$version")
+            if [ "$status" = 200 ]; then
+              [ "$(jq -r .dist.integrity meta.json)" = "$integrity" ] || { echo "::error::$name@$version 在 npm 已有不同内容，请递增版本"; exit 1; }
+              echo "$name@$version 已在 npm，内容一致"
+            elif [ "$status" != 404 ]; then
+              echo "::error::查询 $name@$version 失败：HTTP $status"; exit 1
+            elif [ "$PUBLISH" = true ]; then
+              npm publish "./$file" --access public --tag latest --ignore-scripts
+            else
+              echo "$name@$version 尚未发布"
+            fi
+          done
