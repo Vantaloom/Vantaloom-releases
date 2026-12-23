@@ -1,0 +1,23 @@
+{
+  "version": "1.0.12",
+  "base": "1.0.12",
+  "plugins": {
+    "builtin.acp-vantaloom": "3.3.0",
+    "builtin.browser-sessions": "3.2.1",
+    "builtin.danger-reflection": "3.0.2",
+    "builtin.llm-systemone": "3.1.1",
+    "builtin.task-manager": "3.2.0",
+    "builtin.terminal-sessions": "3.2.1",
+    "builtin.web-search": "3.1.1",
+    "official.acp-antigravity": "1.0.2",
+    "official.acp-claude-code": "1.0.5",
+    "official.acp-codex": "1.0.3",
+    "official.acp-pi": "1.1.1",
+    "official.agent-capabilities": "3.1.1",
+    "official.approval": "3.2.0",
+    "official.conversations": "3.3.0",
+    "official.files": "3.3.1",
+    "official.loomnet": "3.1.1",
+    "official.models": "3.2.1"
+  }
+}
