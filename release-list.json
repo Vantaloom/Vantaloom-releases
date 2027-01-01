@@ -1,12 +1,12 @@
 {
-  "version": "1.0.18",
+  "version": "1.0.19",
   "base": "1.0.16",
   "plugins": {
     "builtin.acp-vantaloom": "3.3.2",
     "builtin.browser-sessions": "3.2.3",
     "builtin.danger-reflection": "3.0.4",
     "builtin.llm-systemone": "3.1.1",
-    "builtin.task-manager": "3.2.3",
+    "builtin.task-manager": "3.2.4",
     "builtin.terminal-sessions": "3.2.3",
     "builtin.web-search": "3.1.1",
     "official.acp-antigravity": "1.0.4",
