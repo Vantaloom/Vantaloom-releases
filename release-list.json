@@ -1,5 +1,5 @@
 {
-  "version": "1.0.19",
+  "version": "1.0.20",
   "base": "1.0.16",
   "plugins": {
     "builtin.acp-vantaloom": "3.3.2",
@@ -16,7 +16,7 @@
     "official.agent-capabilities": "3.1.2",
     "official.approval": "3.3.0",
     "official.conversations": "3.4.3",
-    "official.files": "3.3.5",
+    "official.files": "3.3.6",
     "official.loomnet": "3.1.8",
     "official.models": "3.2.5",
     "official.system-tray": "1.1.1"
